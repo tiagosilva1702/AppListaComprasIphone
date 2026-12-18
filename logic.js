@@ -1,3 +1,5 @@
+import { CATALOG } from './catalog.js';
+
 export function normalize(text) {
   return String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
@@ -28,14 +30,28 @@ export const toggleItem = (state, id) =>
 export const pending = state => state.items.filter(i => !i.done);
 export const bought = state => state.items.filter(i => i.done);
 
-export function suggestions(state, typed, limit = 5) {
+// Adivinha o item enquanto se digita: primeiro o que já foi usado nesta lista,
+// depois itens comuns de mercado. Quem começa com o texto digitado vem antes,
+// depois quem tem uma palavra começando com ele, e por último quem só o contém;
+// empatados, o nome mais curto (o mais provável) vem primeiro.
+export function suggestions(state, typed, limit = 5, catalog = CATALOG) {
   const query = normalize(typed);
   if (!query) return [];
-  const listed = new Set(state.items.map(i => normalize(i.name)));
-  return Object.entries(state.history)
-    .filter(([key]) => key.includes(query) && !listed.has(key))
+  const seen = new Set(state.items.map(i => normalize(i.name)));
+  const candidates = [];
+  const add = (name, source) => {
+    const key = normalize(name);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const rank = key.startsWith(query) ? 0 : key.includes(' ' + query) ? 1 : key.includes(query) ? 2 : -1;
+    if (rank >= 0) candidates.push({ name, rank, source, order: candidates.length });
+  };
+  Object.values(state.history).forEach(v => add(v.name, 0));
+  catalog.forEach(name => add(name, 1));
+  return candidates
+    .sort((a, b) => a.rank - b.rank || a.source - b.source || a.name.length - b.name.length || a.order - b.order)
     .slice(0, limit)
-    .map(([, value]) => value.name);
+    .map(c => c.name);
 }
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);

@@ -17,7 +17,22 @@ test('ignora vazio e não duplica', () => {
 test('sugere o que foi removido, não o que está na lista', () => {
   let s = addItem(addItem(emptyState(), 'Sabão'), 'Sal');
   s = removeItem(s, s.items[0].id);
-  assert.deepEqual(suggestions(s, 'sa'), ['Sabão']);
+  assert.deepEqual(suggestions(s, 'sa', 5, []), ['Sabão']);
+});
+test('adivinha itens comuns mesmo sem histórico', () => {
+  assert.equal(suggestions(emptyState(), 'arr')[0], 'Arroz');
+  assert.deepEqual(suggestions(emptyState(), 'feij'), ['Feijão', 'Feijão preto']);
+  assert.deepEqual(suggestions(emptyState(), 'acucar'), ['Açúcar', 'Açúcar mascavo']);
+});
+test('quem começa com o texto vem antes de quem só contém', () => {
+  const catalog = ['Leite condensado', 'Doce de leite', 'Leite'];
+  assert.deepEqual(suggestions(emptyState(), 'lei', 5, catalog), ['Leite', 'Leite condensado', 'Doce de leite']);
+});
+test('o que já foi usado vem antes do catálogo e não repete', () => {
+  let s = addItem(emptyState(), 'Leite Ninho');
+  s = removeItem(s, s.items[0].id);
+  s = addItem(s, 'Leite');
+  assert.deepEqual(suggestions(s, 'lei', 5, ['Leite', 'Leite ninho', 'Leite em pó']), ['Leite Ninho', 'Leite em pó']);
 });
 test('lê a lista salva pela versão anterior', () => {
   const old = JSON.stringify({

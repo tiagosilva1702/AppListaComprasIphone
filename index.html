@@ -15,10 +15,10 @@
   <header>
     <h1>Lista de Mercado</h1>
     <form id="add">
-      <input id="name" placeholder="Adicionar item" aria-label="Adicionar item" list="suggestions" autocomplete="off" enterkeyhint="enter">
+      <input id="name" placeholder="Adicionar item" aria-label="Adicionar item" autocomplete="off" autocorrect="off" autocapitalize="sentences" enterkeyhint="enter">
       <button class="primary" aria-label="Adicionar">+</button>
     </form>
-    <datalist id="suggestions"></datalist>
+    <div id="hints" aria-label="Sugestões"></div>
     <p id="warning" role="alert" hidden>Não foi possível salvar. As mudanças podem se perder ao fechar o app.</p>
   </header>
 

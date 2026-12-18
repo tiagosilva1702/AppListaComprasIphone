@@ -70,7 +70,7 @@ $('add').addEventListener('submit', event => {
   event.preventDefault();
   commit(addItem(state, $('name').value));
   $('add').reset();
-  $('suggestions').replaceChildren();
+  showHints();
   $('name').focus();
 });
 
@@ -82,9 +82,25 @@ $('name').addEventListener('keydown', event => {
   $('add').requestSubmit();
 });
 
-$('name').addEventListener('input', () => {
-  $('suggestions').replaceChildren(...suggestions(state, $('name').value).map(name => new Option(name)));
-});
+// Sugestões que aparecem enquanto se digita; um toque adiciona o item na hora.
+function showHints() {
+  const chips = suggestions(state, $('name').value).map(name => {
+    const chip = el('button', 'hint', name);
+    chip.type = 'button';
+    // Impede que o campo perca o foco, para o teclado do iPhone não fechar.
+    chip.addEventListener('pointerdown', event => event.preventDefault());
+    chip.onclick = () => {
+      commit(addItem(state, name));
+      $('add').reset();
+      showHints();
+      $('name').focus();
+    };
+    return chip;
+  });
+  $('hints').replaceChildren(...chips);
+}
+
+$('name').addEventListener('input', showHints);
 
 render();
 
