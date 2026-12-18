@@ -74,6 +74,14 @@ $('add').addEventListener('submit', event => {
   $('name').focus();
 });
 
+// No teclado do iPhone, a tecla Enter/Concluído pode só fechar o teclado ou
+// escolher uma sugestão; aqui ela sempre adiciona o item e mantém o teclado aberto.
+$('name').addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  $('add').requestSubmit();
+});
+
 $('name').addEventListener('input', () => {
   $('suggestions').replaceChildren(...suggestions(state, $('name').value).map(name => new Option(name)));
 });
