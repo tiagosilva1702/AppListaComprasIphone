@@ -41,3 +41,16 @@ test('sem cópia guardada usa a rede', async () => {
   const { response } = load({ cached: undefined, fetch: async () => reply('rede') });
   assert.equal((await response).body, 'rede');
 });
+
+test('ao ativar, apaga a cópia da versão anterior', async () => {
+  const handlers = {};
+  const deleted = [];
+  vm.runInNewContext(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), {
+    self: { addEventListener: (type, fn) => { handlers[type] = fn; }, clients: { claim: async () => {} } },
+    caches: { keys: async () => ['mercado-v1', 'mercado-v2', 'outro-app'], delete: async k => { deleted.push(k); } },
+  });
+  let done;
+  handlers.activate({ waitUntil: p => { done = p; } });
+  await done;
+  assert.deepEqual(deleted, ['mercado-v1']);
+});

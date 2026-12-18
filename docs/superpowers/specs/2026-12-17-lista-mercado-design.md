@@ -25,3 +25,8 @@ Compartilhamento/sincronização, contas, várias listas, App Store.
 ## Decisões técnicas (a critério do construtor)
 HTML, CSS e JavaScript puros, sem dependências; dados em localStorage; service worker para uso offline.
 Hospedagem exige autorização antes de publicar.
+
+## Mudança pedida depois (2026-12-17)
+O app é apenas uma lista para adicionar e remover itens. Saíram: total, finalizar compra, quantidade, preço,
+setores, marcação de comprado e edição. Continuam as sugestões, o uso sem internet e os modos claro e escuro.
+Esta seção prevalece sobre o que está acima.

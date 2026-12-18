@@ -16,7 +16,6 @@
     <h1>Lista de Mercado</h1>
     <form id="add">
       <input id="name" placeholder="Adicionar item" aria-label="Adicionar item" list="suggestions" autocomplete="off" enterkeyhint="done">
-      <input id="qty" type="number" inputmode="decimal" min="0" step="any" placeholder="Qtd" aria-label="Quantidade">
       <button class="primary" aria-label="Adicionar">+</button>
     </form>
     <datalist id="suggestions"></datalist>
@@ -24,25 +23,6 @@
   </header>
 
   <main id="list"></main>
-
-  <footer>
-    <div><small>Total no carrinho</small><strong id="total"></strong></div>
-    <button id="finish" class="primary">Finalizar compra</button>
-  </footer>
-
-  <dialog id="editor">
-    <form method="dialog">
-      <label>Nome <input id="edit-name" autocomplete="off"></label>
-      <label>Quantidade <input id="edit-qty" type="number" inputmode="decimal" min="0" step="any"></label>
-      <label>Preço unitário (R$) <input id="edit-price" inputmode="decimal" placeholder="opcional"></label>
-      <label>Setor <select id="edit-category"></select></label>
-      <div class="actions">
-        <button value="delete" class="danger">Excluir</button>
-        <button value="cancel">Cancelar</button>
-        <button value="save" class="primary" id="save">Salvar</button>
-      </div>
-    </form>
-  </dialog>
 
   <script type="module" src="./app.js"></script>
 </body>
