@@ -39,3 +39,10 @@ h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: v
 .check input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
 .check .item { padding-left: 12px; }
 li.done .item { text-decoration: line-through; color: var(--muted); }
+#hints { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#hints:not(:empty) { margin-top: 8px; }
+#hints::-webkit-scrollbar { display: none; }
+.hint {
+  flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: 16px;
+  border-color: var(--accent); color: var(--accent); white-space: nowrap;
+}

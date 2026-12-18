@@ -47,10 +47,10 @@ test('ao ativar, apaga a cópia da versão anterior', async () => {
   const deleted = [];
   vm.runInNewContext(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), {
     self: { addEventListener: (type, fn) => { handlers[type] = fn; }, clients: { claim: async () => {} } },
-    caches: { keys: async () => ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'outro-app'], delete: async k => { deleted.push(k); } },
+    caches: { keys: async () => ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'mercado-v5', 'outro-app'], delete: async k => { deleted.push(k); } },
   });
   let done;
   handlers.activate({ waitUntil: p => { done = p; } });
   await done;
-  assert.deepEqual(deleted, ['mercado-v1', 'mercado-v2', 'mercado-v3']);
+  assert.deepEqual(deleted, ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4']);
 });
