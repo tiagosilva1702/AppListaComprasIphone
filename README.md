@@ -15,4 +15,4 @@ Abra http://localhost:8137. Testes da lógica: `node --test`.
 3. Toque em Compartilhar → **Adicionar à Tela de Início**.
 4. Abra uma vez com internet; depois funciona sem ela.
 
-Ao mudar os arquivos, o app pega a versão nova na próxima abertura com internet.
+Ao mudar os arquivos, o app baixa a versão nova em uma abertura com internet e passa a mostrá-la na seguinte.

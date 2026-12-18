@@ -50,3 +50,13 @@ test('dados corrompidos viram estado vazio', () => {
   for (const bad of [null, '{', '[]', '{"items":5}'])
     assert.deepEqual(loadState(bad), emptyState());
 });
+
+test('o produto vale mais que o sabor ou ingrediente', () => {
+  const expected = {
+    'Suco de laranja': 'Bebidas', 'Molho de tomate': 'Mercearia', 'Iogurte de morango': 'Frios e laticínios',
+    'Bolo de cenoura': 'Padaria', 'Pão de queijo': 'Padaria', 'Sorvete de morango': 'Frios e laticínios',
+    'Creme de leite': 'Mercearia', 'Leite condensado': 'Mercearia', 'Água sanitária': 'Limpeza',
+  };
+  for (const [name, category] of Object.entries(expected))
+    assert.equal(guessCategory(name), category, name);
+});

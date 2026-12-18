@@ -10,19 +10,16 @@ self.addEventListener('activate', event => {
   event.waitUntil(self.clients.claim());
 });
 
-// Rede primeiro (pega atualizações); sem internet, usa a cópia guardada.
+// Cópia guardada primeiro (abre na hora, mesmo com sinal fraco); a rede atualiza
+// a cópia em segundo plano, e a versão nova aparece na abertura seguinte.
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
-        }
-        return response;
-      })
-      .catch(async () => (await caches.match(request, { ignoreSearch: true })) ?? Response.error()),
-  );
+  const cached = caches.match(request, { ignoreSearch: true });
+  const fresh = cached.then(() => fetch(request)).then(async response => {
+    if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
+    return response;
+  });
+  event.waitUntil(fresh.catch(() => {}));
+  event.respondWith(cached.then(copy => copy ?? fresh));
 });

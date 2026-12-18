@@ -6,7 +6,7 @@ export const CATEGORIES = [
 const KEYWORDS = {
   'Hortifrúti': 'alface,tomate,cebola,alho,batata,cenoura,banana,maca,laranja,limao,mamao,melancia,melao,uva,abacate,abacaxi,manga,morango,pera,couve,brocolis,pimentao,pepino,abobora,abobrinha,beterraba,mandioca,cheiro verde,salsinha,cebolinha,coentro,repolho,chuchu',
   'Carnes': 'carne,frango,peixe,linguica,bife,costela,picanha,alcatra,patinho,acem,salsicha,bacon,tilapia,sardinha fresca',
-  'Frios e laticínios': 'leite,queijo,iogurte,manteiga,margarina,presunto,mortadela,requeijao,ovo,creme de leite fresco,mussarela,peito de peru',
+  'Frios e laticínios': 'leite,queijo,iogurte,manteiga,margarina,presunto,mortadela,requeijao,ovo,creme de leite fresco,mussarela,peito de peru,sorvete',
   'Padaria': 'pao,paes,bolo,torrada,biscoito de polvilho',
   'Mercearia': 'arroz,feijao,macarrao,oleo,azeite,acucar,sal,cafe,farinha,fuba,molho,extrato de tomate,biscoito,bolacha,leite condensado,creme de leite,leite em po,milho,ervilha,atum,sardinha,vinagre,maionese,ketchup,mostarda,achocolatado,aveia,granola,chocolate',
   'Bebidas': 'agua,suco,refrigerante,cerveja,vinho,cha,energetico,agua de coco',
@@ -18,15 +18,23 @@ export function normalize(text) {
   return String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-// Mais longas primeiro: "leite condensado" vence "leite".
 const RULES = Object.entries(KEYWORDS)
-  .flatMap(([category, list]) => list.split(',').map(word => ({ word, category })))
-  .sort((a, b) => b.word.length - a.word.length);
+  .flatMap(([category, list]) => list.split(',').map(word => ({ word, category })));
 
+// Em português o produto vem antes do sabor ("suco de laranja"): vence a palavra
+// que aparece primeiro e, no empate, a mais longa ("leite condensado" x "leite").
 export function guessCategory(name) {
   const text = ` ${normalize(name)} `;
-  const rule = RULES.find(({ word }) => text.includes(` ${word} `) || text.includes(` ${word}s `));
-  return rule ? rule.category : 'Outros';
+  let best = null;
+  for (const { word, category } of RULES) {
+    const found = [` ${word} `, ` ${word}s `].map(w => text.indexOf(w)).filter(at => at >= 0);
+    if (!found.length) continue;
+    const at = Math.min(...found);
+    if (!best || at < best.at || (at === best.at && word.length > best.length)) {
+      best = { at, length: word.length, category };
+    }
+  }
+  return best ? best.category : 'Outros';
 }
 
 export function parsePrice(text) {
