@@ -1,0 +1,7 @@
+.claude/
+.superpowers/
+.env
+.env.*
+*.pem
+*.key
+node_modules/
