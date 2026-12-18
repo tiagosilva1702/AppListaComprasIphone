@@ -27,9 +27,15 @@ button { cursor: pointer; }
 #warning { color: var(--danger); margin: 8px 0 0; }
 main { padding: 0 16px calc(env(safe-area-inset-bottom) + 24px); }
 ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
-main ul { margin-top: 8px; }
+main ul { margin-top: 0; }
 li { display: flex; align-items: stretch; }
 li + li { border-top: 1px solid var(--line); }
 .item { flex: 1; min-width: 0; align-self: center; padding: 14px 16px; overflow-wrap: anywhere; }
 .remove { width: 56px; min-height: 56px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 20px; }
 .empty { text-align: center; color: var(--muted); margin-top: 48px; }
+section .empty { margin: 8px 0 0; font-size: 15px; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 4px 6px; }
+.check { flex: 1; min-width: 0; display: flex; align-items: center; cursor: pointer; padding-left: 16px; }
+.check input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
+.check .item { padding-left: 12px; }
+li.done .item { text-decoration: line-through; color: var(--muted); }

@@ -9,15 +9,24 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 export function addItem(state, name) {
   const clean = String(name).trim();
   const key = normalize(clean);
-  if (!clean || state.items.some(i => normalize(i.name) === key)) return state;
+  if (!clean) return state;
+  const existing = state.items.find(i => normalize(i.name) === key);
+  // Já está na lista: se estava em "Comprados", volta para a lista a comprar.
+  if (existing) return existing.done ? toggleItem(state, existing.id) : state;
   return {
-    items: [...state.items, { id: newId(), name: clean }],
+    items: [...state.items, { id: newId(), name: clean, done: false }],
     history: { ...state.history, [key]: { name: clean } },
   };
 }
 
 export const removeItem = (state, id) =>
   ({ ...state, items: state.items.filter(i => i.id !== id) });
+
+export const toggleItem = (state, id) =>
+  ({ ...state, items: state.items.map(i => (i.id === id ? { ...i, done: !i.done } : i)) });
+
+export const pending = state => state.items.filter(i => !i.done);
+export const bought = state => state.items.filter(i => i.done);
 
 export function suggestions(state, typed, limit = 5) {
   const query = normalize(typed);
@@ -37,7 +46,7 @@ export function loadState(json) {
     if (!isObject(data) || !Array.isArray(data.items)) return emptyState();
     const items = data.items
       .filter(i => isObject(i) && typeof i.id === 'string' && typeof i.name === 'string' && i.name.trim())
-      .map(({ id, name }) => ({ id, name }));
+      .map(({ id, name, done }) => ({ id, name, done: done === true }));
     const history = Object.fromEntries(Object.entries(isObject(data.history) ? data.history : {})
       .filter(([, v]) => isObject(v) && typeof v.name === 'string')
       .map(([key, v]) => [key, { name: v.name }]));
