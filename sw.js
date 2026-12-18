@@ -1,4 +1,4 @@
-const CACHE = 'mercado-v2';
+const CACHE = 'mercado-v3';
 const FILES = ['./', './index.html', './app.css', './app.js', './logic.js',
   './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 

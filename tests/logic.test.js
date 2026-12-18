@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyState, addItem, removeItem, suggestions, loadState } from '../logic.js';
+import { emptyState, addItem, removeItem, toggleItem, pending, bought, suggestions, loadState } from '../logic.js';
 
 const names = s => s.items.map(i => i.name);
 
@@ -24,9 +24,28 @@ test('lê a lista salva pela versão anterior', () => {
     items: [{ id: '1', name: 'Leite', qty: 3, price: 5.49, category: 'Outros', done: true }],
     history: { leite: { name: 'Leite', category: 'Outros' } },
   });
-  assert.deepEqual(loadState(old), { items: [{ id: '1', name: 'Leite' }], history: { leite: { name: 'Leite' } } });
+  assert.deepEqual(loadState(old), { items: [{ id: '1', name: 'Leite', done: true }], history: { leite: { name: 'Leite' } } });
 });
 test('dados corrompidos viram lista vazia', () => {
   for (const bad of [null, '{', '[]', '{"items":5}'])
     assert.deepEqual(loadState(bad), emptyState());
+});
+test('marcar move o item para comprados e desmarcar traz de volta', () => {
+  let s = addItem(addItem(addItem(emptyState(), 'Arroz'), 'Feijão'), 'Ovos');
+  s = toggleItem(s, s.items[1].id);
+  assert.deepEqual(names({ items: pending(s) }), ['Arroz', 'Ovos']);
+  assert.deepEqual(names({ items: bought(s) }), ['Feijão']);
+  s = toggleItem(s, s.items[1].id);
+  assert.deepEqual(names({ items: bought(s) }), []);
+});
+test('adicionar um item já comprado volta ele para a lista a comprar', () => {
+  let s = addItem(emptyState(), 'Café');
+  s = toggleItem(s, s.items[0].id);
+  s = addItem(s, 'cafe');
+  assert.deepEqual(names({ items: pending(s) }), ['Café']);
+  assert.equal(s.items.length, 1);
+});
+test('lista sem a marcação de comprado abre com tudo a comprar', () => {
+  const s = loadState(JSON.stringify({ items: [{ id: '1', name: 'Pão' }], history: {} }));
+  assert.deepEqual(bought(s), []);
 });

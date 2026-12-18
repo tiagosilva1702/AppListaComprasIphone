@@ -1,4 +1,4 @@
-import { addItem, removeItem, suggestions, loadState } from './logic.js';
+import { addItem, removeItem, toggleItem, pending, bought, suggestions, loadState } from './logic.js';
 
 const KEY = 'lista-mercado:v1';
 const $ = id => document.getElementById(id);
@@ -28,18 +28,42 @@ function el(tag, className, text) {
 }
 
 function row(item) {
-  const li = el('li');
+  const li = el('li', item.done ? 'done' : '');
+  const label = el('label', 'check');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = item.done;
+  box.onchange = () => commit(toggleItem(state, item.id));
+  label.append(box, el('span', 'item', item.name));
   const remove = el('button', 'remove', '✕');
   remove.setAttribute('aria-label', `Remover ${item.name}`);
   remove.onclick = () => commit(removeItem(state, item.id));
-  li.append(el('span', 'item', item.name), remove);
+  li.append(label, remove);
   return li;
 }
 
+function section(title, items, emptyText) {
+  const wrap = el('section');
+  wrap.append(el('h2', '', `${title} (${items.length})`));
+  if (items.length) {
+    const ul = el('ul');
+    ul.append(...items.map(row));
+    wrap.append(ul);
+  } else {
+    wrap.append(el('p', 'empty', emptyText));
+  }
+  return wrap;
+}
+
 function render() {
-  const ul = el('ul');
-  ul.append(...state.items.map(row));
-  $('list').replaceChildren(state.items.length ? ul : el('p', 'empty', 'Sua lista está vazia.'));
+  if (!state.items.length) {
+    $('list').replaceChildren(el('p', 'empty', 'Sua lista está vazia.'));
+    return;
+  }
+  $('list').replaceChildren(
+    section('A comprar', pending(state), 'Tudo comprado.'),
+    section('Comprados', bought(state), 'Marque um item para movê-lo para cá.'),
+  );
 }
 
 $('add').addEventListener('submit', event => {
