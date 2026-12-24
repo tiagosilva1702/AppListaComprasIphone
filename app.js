@@ -104,4 +104,10 @@ $('name').addEventListener('input', showHints);
 
 render();
 
+// Ao abrir o app, ou voltar para ele, o campo já fica pronto para adicionar.
+$('name').focus();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') $('name').focus();
+});
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
