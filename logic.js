@@ -4,9 +4,9 @@ export function normalize(text) {
   return String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-export const emptyState = () => ({ items: [], history: {} });
+export const emptyState = () => ({ items: [], history: {}, purchases: [] });
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 export function addItem(state, name) {
   const clean = String(name).trim();
@@ -16,6 +16,7 @@ export function addItem(state, name) {
   // Já está na lista: se estava em "Comprados", volta para a lista a comprar.
   if (existing) return existing.done ? toggleItem(state, existing.id) : state;
   return {
+    ...state,
     items: [...state.items, { id: newId(), name: clean, done: false, qty: 1, cents: null, bulk: null }],
     history: { ...state.history, [key]: { name: clean } },
   };
@@ -78,6 +79,20 @@ export function suggestions(state, typed, limit = 5, catalog = CATALOG) {
 
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+  && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
+
+// Compras guardadas (o formato está em purchases.js); o que estiver inválido fica de fora.
+export const readPurchases = list => (Array.isArray(list) ? list : [])
+  .filter(p => isObject(p) && typeof p.id === 'string' && validDate(p.date) && Array.isArray(p.items))
+  .map(({ id, date, market, items }) => ({
+    id, date,
+    market: typeof market === 'string' ? market.trim() : '',
+    items: items.filter(i => isObject(i) && typeof i.name === 'string' && i.name.trim())
+      .map(({ name, qty, cents }) => ({ name, qty: validQty(qty) ? qty : 1, cents: validCents(cents) ? cents : null })),
+  }))
+  .filter(p => p.items.length);
+
 export function loadState(json) {
   try {
     const data = JSON.parse(json);
@@ -93,7 +108,7 @@ export function loadState(json) {
     const history = Object.fromEntries(Object.entries(isObject(data.history) ? data.history : {})
       .filter(([, v]) => isObject(v) && typeof v.name === 'string')
       .map(([key, v]) => [key, { name: v.name }]));
-    return { items, history };
+    return { items, history, purchases: readPurchases(data.purchases) };
   } catch {
     return emptyState();
   }

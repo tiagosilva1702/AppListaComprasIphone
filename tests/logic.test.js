@@ -39,7 +39,7 @@ test('lê a lista salva pela versão anterior', () => {
     items: [{ id: '1', name: 'Leite', qty: 3, price: 5.49, category: 'Outros', done: true }],
     history: { leite: { name: 'Leite', category: 'Outros' } },
   });
-  assert.deepEqual(loadState(old), { items: [{ id: '1', name: 'Leite', done: true, qty: 3, cents: null, bulk: null }], history: { leite: { name: 'Leite' } } });
+  assert.deepEqual(loadState(old), { items: [{ id: '1', name: 'Leite', done: true, qty: 3, cents: null, bulk: null }], history: { leite: { name: 'Leite' } }, purchases: [] });
 });
 test('dados corrompidos viram lista vazia', () => {
   for (const bad of [null, '{', '[]', '{"items":5}'])
