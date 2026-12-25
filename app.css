@@ -54,18 +54,21 @@ li.done .name { text-decoration: line-through; color: var(--muted); }
   width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 4px 6px; padding: 0 16px 10px 52px;
 }
-.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; }
-.stepper button { width: 36px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 22px; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
+.stepper button { width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 18px; line-height: 1; }
+/* Desenho pequeno, mas a área de toque continua com cerca de 44px de altura. */
+.stepper button, .edit { position: relative; }
+.stepper button::after, .edit::after { content: ''; position: absolute; inset: -8px -4px; }
 .stepper button:disabled { color: var(--muted); opacity: .5; }
-.stepper span { min-width: 24px; text-align: center; font-weight: 600; }
+.stepper span { min-width: 20px; text-align: center; font-weight: 600; }
 .price { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .price small { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .edit {
-  min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; white-space: nowrap;
+  min-height: 28px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; white-space: nowrap;
   text-decoration: underline dotted 1.5px; text-underline-offset: 5px;
 }
 .edit.missing { font-size: 16px; font-weight: 400; }
-.editor { width: 116px; min-height: 44px; border: 2px solid var(--accent); border-radius: 10px; font-weight: 600; text-align: right; outline: none; }
+.editor { width: 116px; min-height: 36px; border: 2px solid var(--accent); border-radius: 10px; font-weight: 600; text-align: right; outline: none; }
 footer {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; background: var(--card); border-top: 1px solid var(--line);
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
