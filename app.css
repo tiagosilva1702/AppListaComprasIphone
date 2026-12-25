@@ -54,13 +54,15 @@ li.done .name { text-decoration: line-through; color: var(--muted); }
   width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
   gap: 4px 6px; padding: 0 16px 10px 52px;
 }
-.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; }
-.stepper button { width: 28px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 18px; line-height: 1; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.stepper button { width: 22px; min-height: 22px; padding: 0; border: 0; background: none; color: var(--accent); font-size: 15px; line-height: 1; }
 /* Desenho pequeno, mas a área de toque continua com cerca de 44px de altura. */
 .stepper button, .edit { position: relative; }
 .stepper button::after, .edit::after { content: ''; position: absolute; inset: -8px -4px; }
+.stepper button::after { inset: -11px -4px -11px -12px; }
+.stepper button:last-child::after { inset: -11px -12px -11px -4px; }
 .stepper button:disabled { color: var(--muted); opacity: .5; }
-.stepper span { min-width: 20px; text-align: center; font-weight: 600; }
+.stepper span { min-width: 16px; padding-top: 2px; line-height: 1; text-align: center; font-weight: 600; }
 .price { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .price small { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .edit {
