@@ -30,3 +30,14 @@ Hospedagem exige autorização antes de publicar.
 O app é apenas uma lista para adicionar e remover itens. Saíram: total, finalizar compra, quantidade, preço,
 setores, marcação de comprado e edição. Continuam as sugestões, o uso sem internet e os modos claro e escuro.
 Esta seção prevalece sobre o que está acima.
+
+## Preço por foto, quantidade e total (aprovado em 2026-12-25)
+Esta seção prevalece sobre o que está acima.
+- Cada item tem um botão de câmera. O app lê o preço da etiqueta no próprio aparelho e mostra uma tela para conferir.
+- Com vários preços na etiqueta, o varejo é o sugerido e os outros ficam como opção.
+- Quantidade por item, com 1 como padrão. Com preço de atacado e quantidade mínima, o app troca para o atacado
+  ao atingir o mínimo e volta ao varejo abaixo dele.
+- O preço pode ser editado na lista a qualquer momento; a edição muda o preço que está valendo na quantidade atual.
+- O rodapé soma preço vezes quantidade de todos os itens com preço, comprados ou não.
+- Preços são guardados em centavos. A foto não é guardada.
+- Fora desta etapa: histórico e comparação de preços.

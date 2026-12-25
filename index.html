@@ -24,6 +24,37 @@
 
   <main id="list"></main>
 
+  <footer id="total" hidden>
+    <div><strong>Total</strong><small id="priced"></small></div>
+    <output id="sum"></output>
+  </footer>
+
+  <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <form id="confirm">
+      <div class="sheet-head">
+        <h2 id="sheet-title" tabindex="-1" autofocus></h2>
+        <button type="button" id="cancel" class="remove" aria-label="Fechar sem mudar o preço">✕</button>
+      </div>
+      <div class="photo"><div id="photo"></div></div>
+      <label for="read" id="status" role="status"></label>
+      <input id="read" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      <div id="others" aria-label="Outros preços lidos na foto"></div>
+      <div id="bulk" hidden>
+        <label for="bulk-price">Atacado</label>
+        <input id="bulk-price" inputmode="decimal" autocomplete="off" placeholder="0,00">
+        <label for="bulk-min">a partir de</label>
+        <input id="bulk-min" inputmode="numeric" autocomplete="off" placeholder="?">
+        <span>un.</span>
+      </div>
+      <div class="sheet-buttons">
+        <button type="button" id="retake">Tirar outra</button>
+        <button class="primary" id="use">Usar preço</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>

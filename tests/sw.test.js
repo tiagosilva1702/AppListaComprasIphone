@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-function load({ cached, fetch }) {
+function load({ cached, fetch, url = 'https://app.test/app.js' }) {
   const handlers = {};
   const stored = [];
   const cache = { match: async () => cached, put: async (_, response) => { stored.push(response); } };
@@ -16,7 +16,7 @@ function load({ cached, fetch }) {
   const waits = [];
   let response;
   handlers.fetch({
-    request: { method: 'GET', url: 'https://app.test/app.js' },
+    request: { method: 'GET', url },
     respondWith: p => { response = p; },
     waitUntil: p => waits.push(p),
   });
@@ -47,10 +47,20 @@ test('ao ativar, apaga a cópia da versão anterior', async () => {
   const deleted = [];
   vm.runInNewContext(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), {
     self: { addEventListener: (type, fn) => { handlers[type] = fn; }, clients: { claim: async () => {} } },
-    caches: { keys: async () => ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'mercado-v5', 'mercado-v6', 'outro-app'], delete: async k => { deleted.push(k); } },
+    caches: { keys: async () => ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'mercado-v5', 'mercado-v6', 'mercado-v7', 'leitor-v1'], delete: async k => { deleted.push(k); } },
   });
   let done;
   handlers.activate({ waitUntil: p => { done = p; } });
   await done;
-  assert.deepEqual(deleted, ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'mercado-v5']);
+  assert.deepEqual(deleted, ['mercado-v1', 'mercado-v2', 'mercado-v3', 'mercado-v4', 'mercado-v5', 'mercado-v6']);
+});
+
+test('leitor de preços guardado não é baixado de novo', async () => {
+  let downloads = 0;
+  const { response } = load({
+    cached: reply('leitor'), url: 'https://app.test/vendor/tesseract/worker.min.js',
+    fetch: async () => { downloads++; return reply('rede'); },
+  });
+  assert.equal((await response).body, 'leitor');
+  assert.equal(downloads, 0);
 });
