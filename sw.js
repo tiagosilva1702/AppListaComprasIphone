@@ -1,5 +1,5 @@
-const CACHE = 'mercado-v7';
-const FILES = ['./', './index.html', './app.css', './app.js', './logic.js', './price.js', './digits.js', './reader.js', './catalog.js',
+const CACHE = 'mercado-v8';
+const FILES = ['./', './index.html', './app.css', './app.js', './logic.js', './price.js', './digits.js', './reader.js', './catalog.js', './purchases.js', './pages.js', './dom.js',
   './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

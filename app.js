@@ -3,6 +3,9 @@ import {
 } from './logic.js';
 import { parsePrice, formatPrice } from './price.js';
 import { downloadReader, readTag, toCanvas } from './reader.js';
+import { finishPurchase, removePurchase, recentMarkets, exportCopy, importCopy } from './purchases.js';
+import { comparison, itemPage, purchasesPage, purchasePage, itemLines, totalLine, today, fullDate } from './pages.js';
+import { el } from './dom.js';
 
 const KEY = 'lista-mercado:v1';
 const $ = id => document.getElementById(id);
@@ -29,13 +32,6 @@ function commit(next) {
   render();
 }
 
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
 function row(item) {
   const li = el('li', item.done ? 'done' : '');
   const label = el('label', 'check');
@@ -43,7 +39,12 @@ function row(item) {
   box.type = 'checkbox';
   box.checked = item.done;
   box.onchange = () => commit(toggleItem(state, item.id));
-  label.append(box, el('span', 'item', item.name));
+  box.setAttribute('aria-label', `Marcar ${item.name} como comprado`);
+  label.append(box);
+  const name = el('button', 'item');
+  name.append(el('span', 'name', item.name), el('span', 'arrow', '›'));
+  name.setAttribute('aria-label', `Ver os preços de ${item.name}`);
+  name.onclick = () => showItem(item.id);
   const remove = el('button', 'remove', '✕');
   remove.setAttribute('aria-label', `Remover ${item.name}`);
   remove.onclick = () => commit(removeItem(state, item.id));
@@ -58,7 +59,8 @@ function row(item) {
       ? `Preço de atacado, a partir de ${item.bulk.min} un.`
       : `Atacado: ${formatPrice(item.bulk.cents)} a partir de ${item.bulk.min} un.`));
   }
-  li.append(label, camera, remove, details);
+  details.append(comparison(state, item));
+  li.append(label, name, camera, remove, details);
   return li;
 }
 
@@ -115,7 +117,9 @@ function editPrice(id, wrap) {
   input.onkeydown = event => { if (event.key === 'Enter') input.blur(); };
   input.onblur = () => {
     editor = null;
-    wrap.replaceWith(price(find(id)));
+    const current = find(id);
+    wrap.closest('.details').querySelector('.compare').replaceWith(comparison(state, current));
+    wrap.replaceWith(price(current));
   };
   wrap.replaceChildren(...(item.qty > 1 ? [el('small', '', `${item.qty} ×`)] : []), input);
   editor = input;
@@ -293,6 +297,109 @@ $('confirm').addEventListener('submit', event => {
   commit(setBulk(setPrice(state, target, cents), target, bulk));
 });
 
+// Finalizar compra: confere data, mercado e itens marcados antes de guardar.
+$('finish').addEventListener('click', () => {
+  const items = bought(state).map(i => ({ name: i.name, qty: i.qty, cents: unitCents(i) }));
+  const left = pending(state).length;
+  $('date').value = $('date').max = today();
+  $('market').value = '';
+  $('markets').replaceChildren(...recentMarkets(state).map(market => {
+    const chip = el('button', 'hint', market);
+    chip.type = 'button';
+    chip.onclick = () => { $('market').value = market; };
+    return chip;
+  }));
+  $('finish-items').replaceChildren(...(items.length ? [...itemLines(items), totalLine(items)] : []));
+  $('finish-note').textContent = !items.length ? 'Marque na lista os itens que você comprou antes de finalizar.'
+    : left === 1 ? 'O item não marcado continua na lista.'
+    : left ? `Os ${left} itens não marcados continuam na lista.` : '';
+  $('save').disabled = !items.length;
+  $('finish-sheet').showModal();
+});
+$('finish-cancel').addEventListener('click', () => $('finish-sheet').close());
+$('finish-form').addEventListener('submit', event => {
+  event.preventDefault();
+  commit(finishPurchase(state, { date: $('date').value, market: $('market').value }));
+  $('finish-sheet').close();
+  if ($('warning').hidden) showPurchases(); // se não salvou, o aviso da lista precisa aparecer
+});
+
+// Telas do histórico, abertas por cima da lista.
+let goBack = () => {};
+
+function showPage(title, nodes, backText, back) {
+  $('page-title').textContent = title;
+  $('page-body').replaceChildren(...nodes);
+  $('back').textContent = `‹ ${backText}`;
+  goBack = back;
+  $('copy').hidden = true;
+  $('copy-status').textContent = '';
+  if (!$('page').open) $('page').showModal();
+  $('page').scrollTop = 0;
+}
+
+const closePage = () => $('page').close();
+
+function showItem(id) {
+  const item = find(id);
+  showPage(item.name, itemPage(state, item), 'Lista', closePage);
+}
+
+function showPurchases() {
+  showPage('Compras passadas', purchasesPage(state, showPurchase), 'Lista', closePage);
+  $('copy').hidden = false;
+  $('export').hidden = !state.purchases.length;
+}
+
+function showPurchase(purchase) {
+  showPage(`Compra de ${fullDate(purchase.date)}`, purchasePage(purchase, () => {
+    if (!confirm('Apagar esta compra do histórico? Não dá para desfazer.')) return;
+    commit(removePurchase(state, purchase.id));
+    showPurchases();
+  }), 'Compras passadas', showPurchases);
+}
+
+$('history').addEventListener('click', showPurchases);
+$('back').addEventListener('click', () => goBack());
+$('page').addEventListener('cancel', event => {
+  if (event.target !== $('page')) return; // cancelar a escolha do arquivo não fecha a tela
+  event.preventDefault();
+  goBack();
+});
+
+$('export').addEventListener('click', async () => {
+  const file = new File([exportCopy(state)], `lista-mercado-${today()}.json`, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // a pessoa fechou o menu de compartilhar
+    }
+  }
+  const link = el('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+});
+
+$('restore').addEventListener('click', () => {
+  $('copy-file').value = '';
+  $('copy-file').click();
+});
+$('copy-file').addEventListener('change', async () => {
+  const [file] = $('copy-file').files;
+  if (!file) return;
+  const result = importCopy(state, await file.text().catch(() => ''));
+  if (result) commit(result.state);
+  showPurchases();
+  $('copy-status').textContent = !result ? 'Esse arquivo não é uma cópia do histórico.'
+    : !$('warning').hidden ? 'Não foi possível salvar as compras da cópia neste aparelho.'
+    : !result.added ? 'As compras dessa cópia já estavam aqui.'
+    : result.added === 1 ? '1 compra restaurada.' : `${result.added} compras restauradas.`;
+});
+
 render();
 renderTotal();
 
@@ -300,7 +407,7 @@ renderTotal();
 // Voltar da câmera não conta: o foco fica na conferência do preço.
 $('name').focus();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !shooting && !$('sheet').open) $('name').focus();
+  if (document.visibilityState === 'visible' && !shooting && !['sheet', 'finish-sheet', 'page'].some(id => $(id).open)) $('name').focus();
 });
 
 if ('serviceWorker' in navigator) {

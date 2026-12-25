@@ -13,7 +13,10 @@
 </head>
 <body>
   <header>
-    <h1>Lista de Mercado</h1>
+    <div class="top">
+      <h1>Lista de Mercado</h1>
+      <button id="history" class="link">Histórico</button>
+    </div>
     <form id="add">
       <input id="name" placeholder="Adicionar item" aria-label="Adicionar item" autocomplete="off" autocorrect="off" autocapitalize="sentences" enterkeyhint="enter">
       <button class="primary" aria-label="Adicionar">+</button>
@@ -25,16 +28,16 @@
   <main id="list"></main>
 
   <footer id="total" hidden>
-    <div><strong>Total</strong><small id="priced"></small></div>
-    <output id="sum"></output>
+    <div><small>Total da lista</small><output id="sum"></output><small id="priced"></small></div>
+    <button id="finish" class="primary">Finalizar compra</button>
   </footer>
 
   <input id="camera" type="file" accept="image/*" capture="environment" hidden>
 
-  <dialog id="sheet" aria-labelledby="sheet-title">
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
     <form id="confirm">
       <div class="sheet-head">
-        <h2 id="sheet-title" tabindex="-1" autofocus></h2>
+        <h2 id="sheet-title" class="sheet-title" tabindex="-1" autofocus></h2>
         <button type="button" id="cancel" class="remove" aria-label="Fechar sem mudar o preço">✕</button>
       </div>
       <div class="photo"><div id="photo"></div></div>
@@ -53,6 +56,39 @@
         <button class="primary" id="use">Usar preço</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="finish-sheet" class="sheet" aria-labelledby="finish-title">
+    <form id="finish-form">
+      <h2 id="finish-title" class="sheet-title" tabindex="-1" autofocus>Finalizar compra</h2>
+      <label for="date">Data</label>
+      <input id="date" type="date" required>
+      <label for="market">Mercado (opcional)</label>
+      <input id="market" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <div id="markets" aria-label="Mercados já usados"></div>
+      <p class="label">Itens comprados</p>
+      <ul id="finish-items"></ul>
+      <p id="finish-note"></p>
+      <div class="sheet-buttons">
+        <button type="button" id="finish-cancel">Cancelar</button>
+        <button class="primary" id="save">Salvar compra</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="page" aria-labelledby="page-title">
+    <button id="back" class="link"></button>
+    <h1 id="page-title" tabindex="-1" autofocus></h1>
+    <div id="page-body"></div>
+    <div id="copy" hidden>
+      <p>O histórico fica só neste aparelho. Exporte uma cópia para não perder os dados.</p>
+      <div class="sheet-buttons">
+        <button id="restore">Restaurar cópia</button>
+        <button id="export">Exportar cópia</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+      <input id="copy-file" type="file" accept=".json,application/json" hidden>
+    </div>
   </dialog>
 
   <script type="module" src="./app.js"></script>
