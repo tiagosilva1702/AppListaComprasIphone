@@ -1,5 +1,5 @@
-const CACHE = 'mercado-v6';
-const FILES = ['./', './index.html', './app.css', './app.js', './logic.js', './catalog.js',
+const CACHE = 'mercado-v7';
+const FILES = ['./', './index.html', './app.css', './app.js', './logic.js', './price.js', './digits.js', './reader.js', './catalog.js',
   './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -18,6 +18,11 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
   const cached = caches.match(request, { ignoreSearch: true });
+  // O leitor de preços é grande e não muda: com cópia guardada, não baixa de novo.
+  if (request.url.includes('/vendor/')) {
+    event.respondWith(cached.then(copy => copy ?? fetch(request)));
+    return;
+  }
   const fresh = cached.then(() => fetch(request)).then(async response => {
     if (response.ok) await (await caches.open(CACHE)).put(request, response.clone());
     return response;

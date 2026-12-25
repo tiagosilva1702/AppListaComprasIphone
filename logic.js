@@ -16,7 +16,7 @@ export function addItem(state, name) {
   // Já está na lista: se estava em "Comprados", volta para a lista a comprar.
   if (existing) return existing.done ? toggleItem(state, existing.id) : state;
   return {
-    items: [...state.items, { id: newId(), name: clean, done: false }],
+    items: [...state.items, { id: newId(), name: clean, done: false, qty: 1, cents: null, bulk: null }],
     history: { ...state.history, [key]: { name: clean } },
   };
 }
@@ -26,6 +26,28 @@ export const removeItem = (state, id) =>
 
 export const toggleItem = (state, id) =>
   ({ ...state, items: state.items.map(i => (i.id === id ? { ...i, done: !i.done } : i)) });
+
+const update = (state, id, change) =>
+  ({ ...state, items: state.items.map(i => (i.id === id ? { ...i, ...change } : i)) });
+
+const validQty = qty => Number.isSafeInteger(qty) && qty >= 1;
+const validCents = cents => Number.isSafeInteger(cents) && cents > 0;
+
+export const setQty = (state, id, qty) => (validQty(qty) ? update(state, id, { qty }) : state);
+// cents é o preço de uma unidade; null deixa o item sem preço.
+export const setPrice = (state, id, cents) => update(state, id, { cents: validCents(cents) ? cents : null });
+
+// Atacado: { cents, min } vale quando a quantidade chega a min.
+const validBulk = bulk => isObject(bulk) && validCents(bulk.cents) && Number.isSafeInteger(bulk.min) && bulk.min > 1;
+export const setBulk = (state, id, bulk) =>
+  update(state, id, { bulk: validBulk(bulk) ? { cents: bulk.cents, min: bulk.min } : null });
+
+export const usesBulk = item => item.bulk !== null && item.qty >= item.bulk.min;
+// Preço de uma unidade na quantidade atual; null se não houver.
+export const unitCents = item => (usesBulk(item) ? item.bulk.cents : item.cents);
+
+export const total = state => state.items.reduce((sum, i) => sum + (unitCents(i) ?? 0) * i.qty, 0);
+export const priced = state => state.items.filter(i => unitCents(i) !== null);
 
 export const pending = state => state.items.filter(i => !i.done);
 export const bought = state => state.items.filter(i => i.done);
@@ -62,7 +84,12 @@ export function loadState(json) {
     if (!isObject(data) || !Array.isArray(data.items)) return emptyState();
     const items = data.items
       .filter(i => isObject(i) && typeof i.id === 'string' && typeof i.name === 'string' && i.name.trim())
-      .map(({ id, name, done }) => ({ id, name, done: done === true }));
+      .map(({ id, name, done, qty, cents, bulk }) => ({
+        id, name, done: done === true,
+        qty: validQty(qty) ? qty : 1,
+        cents: validCents(cents) ? cents : null,
+        bulk: validBulk(bulk) ? { cents: bulk.cents, min: bulk.min } : null,
+      }));
     const history = Object.fromEntries(Object.entries(isObject(data.history) ? data.history : {})
       .filter(([, v]) => isObject(v) && typeof v.name === 'string')
       .map(([key, v]) => [key, { name: v.name }]));

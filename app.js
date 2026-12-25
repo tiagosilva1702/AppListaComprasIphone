@@ -1,4 +1,8 @@
-import { addItem, removeItem, toggleItem, pending, bought, suggestions, loadState } from './logic.js';
+import {
+  addItem, removeItem, toggleItem, setQty, setPrice, setBulk, usesBulk, unitCents, total, priced, pending, bought, suggestions, loadState,
+} from './logic.js';
+import { parsePrice, formatPrice } from './price.js';
+import { downloadReader, readTag, toCanvas } from './reader.js';
 
 const KEY = 'lista-mercado:v1';
 const $ = id => document.getElementById(id);
@@ -9,7 +13,7 @@ function read() {
 
 let state = loadState(read());
 
-function commit(next) {
+function save(next) {
   state = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -17,6 +21,11 @@ function commit(next) {
   } catch {
     $('warning').hidden = false;
   }
+  renderTotal();
+}
+
+function commit(next) {
+  save(next);
   render();
 }
 
@@ -38,8 +47,87 @@ function row(item) {
   const remove = el('button', 'remove', '✕');
   remove.setAttribute('aria-label', `Remover ${item.name}`);
   remove.onclick = () => commit(removeItem(state, item.id));
-  li.append(label, remove);
+  const camera = el('button', 'camera');
+  camera.innerHTML = CAMERA_ICON;
+  camera.setAttribute('aria-label', `Fotografar o preço de ${item.name}`);
+  camera.onclick = () => takePhoto(item.id);
+  const details = el('div', 'details');
+  details.append(stepper(item), price(item));
+  if (item.bulk) {
+    details.append(el('div', 'note', usesBulk(item)
+      ? `Preço de atacado, a partir de ${item.bulk.min} un.`
+      : `Atacado: ${formatPrice(item.bulk.cents)} a partir de ${item.bulk.min} un.`));
+  }
+  li.append(label, camera, remove, details);
   return li;
+}
+
+const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20A1.5 1.5 0 0 1 21.5 9v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13" r="3.7"/></svg>';
+
+function stepper(item) {
+  const wrap = el('div', 'stepper');
+  const step = (text, label, qty) => {
+    const button = el('button', '', text);
+    button.setAttribute('aria-label', `${label} ${item.name}`);
+    button.disabled = qty < 1;
+    button.onclick = () => commit(setQty(state, item.id, qty));
+    return button;
+  };
+  const count = el('span', '', String(item.qty));
+  count.setAttribute('aria-label', `Quantidade: ${item.qty}`);
+  wrap.append(step('−', 'Diminuir', item.qty - 1), count, step('+', 'Aumentar', item.qty + 1));
+  return wrap;
+}
+
+function price(item) {
+  const wrap = el('div', 'price');
+  const unit = unitCents(item);
+  const known = unit !== null;
+  if (known && item.qty > 1) wrap.append(el('small', '', `${item.qty} × ${formatPrice(unit)}`));
+  const edit = el('button', known ? 'edit' : 'edit missing', known ? formatPrice(unit * item.qty) : 'digitar preço');
+  edit.setAttribute('aria-label', known
+    ? `Editar o preço de ${item.name}: ${formatPrice(unit)}` : `Digitar o preço de ${item.name}`);
+  edit.onclick = () => editPrice(item.id, wrap);
+  wrap.append(edit);
+  return wrap;
+}
+
+const find = id => state.items.find(i => i.id === id);
+const asTyped = cents => (cents === null ? '' : (cents / 100).toFixed(2).replace('.', ','));
+
+// Campo aberto na própria linha. Cada tecla já é salva, sem redesenhar a lista:
+// assim, tocar em outro botão com o campo aberto não perde nem o preço nem o toque.
+let editor = null;
+
+function editPrice(id, wrap) {
+  const item = find(id);
+  const bulk = usesBulk(item) ? item.bulk : null; // edita o preço que está valendo
+  const input = el('input', 'editor');
+  input.inputMode = 'decimal';
+  input.autocomplete = 'off';
+  input.placeholder = '0,00';
+  input.value = asTyped(unitCents(item));
+  input.setAttribute('aria-label', `Preço de uma unidade de ${item.name}`);
+  input.oninput = () => {
+    const cents = parsePrice(input.value);
+    save(bulk ? setBulk(state, id, { cents, min: bulk.min }) : setPrice(state, id, cents));
+  };
+  input.onkeydown = event => { if (event.key === 'Enter') input.blur(); };
+  input.onblur = () => {
+    editor = null;
+    wrap.replaceWith(price(find(id)));
+  };
+  wrap.replaceChildren(...(item.qty > 1 ? [el('small', '', `${item.qty} ×`)] : []), input);
+  editor = input;
+  input.focus();
+  input.select();
+}
+
+function renderTotal() {
+  const count = state.items.length;
+  $('total').hidden = !count;
+  $('sum').textContent = formatPrice(total(state));
+  $('priced').textContent = `${priced(state).length} de ${count} ${count === 1 ? 'item' : 'itens'} com preço`;
 }
 
 function section(title, items, emptyText) {
@@ -56,6 +144,8 @@ function section(title, items, emptyText) {
 }
 
 function render() {
+  if (editor) editor.onblur = null;
+  editor = null;
   if (!state.items.length) {
     $('list').replaceChildren(el('p', 'empty', 'Sua lista está vazia.'));
     return;
@@ -102,12 +192,118 @@ function showHints() {
 
 $('name').addEventListener('input', showHints);
 
-render();
+// Foto do preço: a câmera abre, o app lê o valor e a pessoa confere antes de usar.
+let target = null; // item que está sendo fotografado
+let shooting = false;
+let photoCount = 0;
 
-// Ao abrir o app, ou voltar para ele, o campo já fica pronto para adicionar.
-$('name').focus();
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') $('name').focus();
+function takePhoto(id) {
+  target = id;
+  shooting = true;
+  $('camera').value = '';
+  $('camera').click();
+}
+
+$('camera').addEventListener('cancel', () => { shooting = false; });
+
+$('camera').addEventListener('change', async () => {
+  shooting = false;
+  const [file] = $('camera').files;
+  const item = find(target);
+  if (!file || !item) return;
+  const current = ++photoCount;
+  const isCurrent = () => current === photoCount && $('sheet').open;
+
+  $('sheet-title').textContent = `Preço de ${item.name}`;
+  $('photo').replaceChildren();
+  $('read').value = '';
+  $('others').replaceChildren();
+  $('bulk').hidden = true;
+  $('bulk-price').value = $('bulk-min').value = '';
+  $('status').textContent = 'Lendo o preço na foto…';
+  $('use').disabled = true;
+  if (!$('sheet').open) $('sheet').showModal();
+
+  let message;
+  try {
+    const canvas = await toCanvas(file);
+    if (!isCurrent()) return;
+    $('photo').replaceChildren(canvas);
+    const { prices, minimum } = await readTag(canvas);
+    if (!isCurrent()) return;
+    if (prices.length) {
+      const [first] = prices;
+      $('photo').append(mark(first.box, canvas));
+      // Se a pessoa já começou a digitar, o que ela digitou vale mais.
+      if (!$('read').value) $('read').value = asTyped(first.cents);
+      $('others').replaceChildren(...(prices.length > 1 ? prices.map(p => choice(p, canvas)) : []));
+      const bulk = prices.slice(1).find(p => p.label === 'Atacado');
+      if (bulk) {
+        $('bulk').hidden = false;
+        $('bulk-price').value = asTyped(bulk.cents);
+        $('bulk-min').value = minimum ?? '';
+      }
+      message = `Preço${first.label ? ` de ${first.label.toLowerCase()}` : ''} lido na foto. Corrija se precisar.`;
+    } else {
+      message = 'Não encontrei o preço. Digite o valor ou tire outra foto.';
+    }
+  } catch {
+    if (!isCurrent()) return;
+    message = 'Não foi possível ler a foto. Digite o valor.';
+  }
+  $('status').textContent = message;
+  $('use').disabled = parsePrice($('read').value) === null;
 });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// Um botão por preço lido; o toque troca o preço que vai para o item.
+function choice({ cents, label, box }, canvas) {
+  const button = el('button', 'hint', `${label ? `${label} ` : ''}${formatPrice(cents)}`);
+  button.type = 'button';
+  button.onclick = () => {
+    $('read').value = asTyped(cents);
+    $('use').disabled = false;
+    $('photo').querySelector('.mark')?.remove();
+    $('photo').append(mark(box, canvas));
+  };
+  return button;
+}
+
+function mark(box, canvas) {
+  const node = el('div', 'mark');
+  const percent = (value, size) => `${(value / size) * 100}%`;
+  node.style.left = percent(box.x0, canvas.width);
+  node.style.top = percent(box.y0, canvas.height);
+  node.style.width = percent(box.x1 - box.x0, canvas.width);
+  node.style.height = percent(box.y1 - box.y0, canvas.height);
+  return node;
+}
+
+$('read').addEventListener('input', () => { $('use').disabled = parsePrice($('read').value) === null; });
+$('retake').addEventListener('click', () => takePhoto(target));
+$('cancel').addEventListener('click', () => $('sheet').close());
+$('sheet').addEventListener('close', () => $('photo').replaceChildren());
+$('confirm').addEventListener('submit', event => {
+  event.preventDefault();
+  const cents = parsePrice($('read').value);
+  if (cents === null) return;
+  // Sem preço de atacado ou sem quantidade mínima, vale só o preço normal.
+  const bulk = $('bulk').hidden ? null
+    : { cents: parsePrice($('bulk-price').value), min: Number($('bulk-min').value) };
+  $('sheet').close();
+  commit(setBulk(setPrice(state, target, cents), target, bulk));
+});
+
+render();
+renderTotal();
+
+// Ao abrir o app, ou voltar para ele, o campo já fica pronto para adicionar.
+// Voltar da câmera não conta: o foco fica na conferência do preço.
+$('name').focus();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !shooting && !$('sheet').open) $('name').focus();
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  downloadReader().catch(() => {}); // sem sinal, tenta de novo na próxima abertura
+}
