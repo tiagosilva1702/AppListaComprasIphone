@@ -1,4 +1,4 @@
-import { CATALOG } from './catalog.js';
+import { CATALOG, AISLES } from './catalog.js';
 
 export function normalize(text) {
   return String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -18,7 +18,7 @@ export function addItem(state, name) {
   return {
     ...state,
     items: [...state.items, { id: newId(), name: clean, done: false, qty: 1, cents: null, bulk: null }],
-    history: { ...state.history, [key]: { name: clean } },
+    history: { ...state.history, [key]: { ...state.history[key], name: clean } },
   };
 }
 
@@ -107,7 +107,7 @@ export function loadState(json) {
       }));
     const history = Object.fromEntries(Object.entries(isObject(data.history) ? data.history : {})
       .filter(([, v]) => isObject(v) && typeof v.name === 'string')
-      .map(([key, v]) => [key, { name: v.name }]));
+      .map(([key, v]) => [key, AISLES.includes(v.aisle) ? { name: v.name, aisle: v.aisle } : { name: v.name }]));
     return { items, history, purchases: readPurchases(data.purchases) };
   } catch {
     return emptyState();

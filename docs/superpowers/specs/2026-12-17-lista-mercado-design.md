@@ -41,3 +41,10 @@ Esta seção prevalece sobre o que está acima.
 - O rodapé soma preço vezes quantidade de todos os itens com preço, comprados ou não.
 - Preços são guardados em centavos. A foto não é guardada.
 - Fora desta etapa: histórico e comparação de preços.
+
+## Lista por corredor (pedido em 2026-12-28)
+Esta seção prevalece sobre o que está acima.
+- "A comprar" é separada por corredor, sempre na mesma ordem: Hortifrúti, Carnes, Frios e laticínios, Congelados,
+  Padaria, Mercearia, Bebidas, Limpeza, Higiene, Pets e Outros. "Comprados" continua em uma lista só, embaixo.
+- O corredor é descoberto pelo nome do item; o que o app não reconhece vai para Outros.
+- Na tela do item dá para trocar o corredor, e a escolha fica guardada para as próximas compras.

@@ -1,6 +1,8 @@
 import { unitCents } from './logic.js';
 import { pricesOf, priceSummary, byMonth, purchaseTotal } from './purchases.js';
 import { formatPrice } from './price.js';
+import { AISLES } from './catalog.js';
+import { aisleOf } from './aisles.js';
 import { el } from './dom.js';
 
 const toDate = iso => {
@@ -86,11 +88,26 @@ function card(label, value, ...details) {
   return node;
 }
 
-export function itemPage(state, item) {
+// Corredor do item; a escolha fica guardada para as próximas compras.
+function aislePicker(state, item, onAisle) {
+  const label = el('label', 'aisle', 'Corredor');
+  const select = el('select');
+  const current = aisleOf(state, item.name);
+  select.append(...AISLES.map(aisle => {
+    const option = el('option', '', aisle);
+    option.selected = aisle === current;
+    return option;
+  }));
+  select.onchange = () => onAisle(select.value);
+  label.append(select);
+  return label;
+}
+
+export function itemPage(state, item, onAisle) {
   const prices = pricesOf(state, item.name);
   const summary = priceSummary(prices);
   const cents = unitCents(item);
-  const nodes = [];
+  const nodes = [aislePicker(state, item, onAisle)];
   if (cents !== null) {
     const now = card('Preço de hoje', formatPrice(cents));
     now.classList.add('now');

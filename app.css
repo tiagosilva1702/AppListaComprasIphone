@@ -17,7 +17,7 @@ header {
 h1 { margin: 0 0 10px; font-size: 26px; }
 @media (max-width: 359px) { h1 { font-size: 22px; } }
 #add { display: flex; gap: 8px; }
-input, button {
+input, button, select {
   font: inherit; color: inherit; min-height: 48px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--card); padding: 0 12px;
 }
@@ -40,6 +40,10 @@ li + li { border-top: 1px solid var(--line); }
 .empty { text-align: center; color: var(--muted); margin-top: 48px; }
 section .empty { margin: 8px 0 0; font-size: 15px; }
 h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 4px 6px; }
+h3 { font-size: 17px; margin: 14px 4px 6px; }
+h2 + h3 { margin-top: 0; }
+.aisle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 0 4px; color: var(--muted); }
+.aisle select { color: var(--text); }
 .check { display: flex; align-items: center; cursor: pointer; padding: 0 12px 0 16px; }
 .check input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; accent-color: var(--accent); }
 li.done .name { text-decoration: line-through; color: var(--muted); }

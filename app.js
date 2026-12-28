@@ -5,6 +5,7 @@ import { parsePrice, formatPrice } from './price.js';
 import { downloadReader, readTag, toCanvas } from './reader.js';
 import { finishPurchase, removePurchase, recentMarkets, exportCopy, importCopy } from './purchases.js';
 import { comparison, itemPage, purchasesPage, purchasePage, itemLines, totalLine, today, fullDate } from './pages.js';
+import { byAisle, setAisle } from './aisles.js';
 import { el } from './dom.js';
 
 const KEY = 'lista-mercado:v1';
@@ -134,13 +135,20 @@ function renderTotal() {
   $('priced').textContent = `${priced(state).length} de ${count} ${count === 1 ? 'item' : 'itens'} com preço`;
 }
 
-function section(title, items, emptyText) {
+const rows = items => {
+  const ul = el('ul');
+  ul.append(...items.map(row));
+  return ul;
+};
+
+// A comprar: um bloco por corredor, na ordem do mercado.
+const aisles = items => byAisle(state, items).flatMap(group => [el('h3', '', group.aisle), rows(group.items)]);
+
+function section(title, items, emptyText, blocks = list => [rows(list)]) {
   const wrap = el('section');
   wrap.append(el('h2', '', `${title} (${items.length})`));
   if (items.length) {
-    const ul = el('ul');
-    ul.append(...items.map(row));
-    wrap.append(ul);
+    wrap.append(...blocks(items));
   } else {
     wrap.append(el('p', 'empty', emptyText));
   }
@@ -155,7 +163,7 @@ function render() {
     return;
   }
   $('list').replaceChildren(
-    section('A comprar', pending(state), 'Tudo comprado.'),
+    section('A comprar', pending(state), 'Tudo comprado.', aisles),
     section('Comprados', bought(state), 'Marque um item para movê-lo para cá.'),
   );
 }
@@ -342,7 +350,7 @@ const closePage = () => $('page').close();
 
 function showItem(id) {
   const item = find(id);
-  showPage(item.name, itemPage(state, item), 'Lista', closePage);
+  showPage(item.name, itemPage(state, item, aisle => commit(setAisle(state, item.name, aisle))), 'Lista', closePage);
 }
 
 function showPurchases() {
